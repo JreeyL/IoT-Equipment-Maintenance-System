@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  device-registry-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: device_registry_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+
+  maintenance-ticket-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: maintenance_ticket_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5433:5432"
+
+  service-discovery:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: service-discovery
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: config-server
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-discovery:8761/eureka/
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-discovery:8761/eureka/
+
+  device-registry-service:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: device-registry-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://device-registry-db:5432/device_registry_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-discovery:8761/eureka/
+
+  maintenance-ticket-service:
+    build:
+      context: .
+      args:
+        SERVICE_NAME: maintenance-ticket-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://maintenance-ticket-db:5432/maintenance_ticket_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-discovery:8761/eureka/
